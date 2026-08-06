@@ -209,7 +209,7 @@ void Logger::set_baud_rate(uint32_t baud_rate) { this->baud_rate_ = baud_rate; }
 static constexpr uint16_t BOOT_LOG_RECORD_HEADER_SIZE = 7;
 
 void Logger::boot_log_capture_(uint8_t level, const LogBuffer &buf) {
-  if (this->boot_log_done_ || level > ESPHOME_LOG_LEVEL_WARN || level == ESPHOME_LOG_LEVEL_NONE)
+  if (this->boot_log_done_ || level > ESPHOME_LOGGER_BOOT_LOG_LEVEL || level == ESPHOME_LOG_LEVEL_NONE)
     return;
   // Strip the leading ANSI color prefix and trailing reset; the replay re-emits
   // the text through the normal formatter, which colors it again.
