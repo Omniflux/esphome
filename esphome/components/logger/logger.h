@@ -85,8 +85,8 @@ class LoggerLevelListener {
 };
 #endif
 
-#ifdef USE_LOGGER_RUNTIME_TAG_LEVELS
-// Comparison function for const char* keys in log_levels_ map
+#if defined(USE_LOGGER_RUNTIME_TAG_LEVELS) || defined(USE_LOGGER_BOOT_LOG_PER_TAG_LEVELS)
+// Comparison function for const char* keys in boot_log_levels_, log_levels_ maps
 struct CStrCompare {
   bool operator()(const char *a, const char *b) const { return strcmp(a, b) < 0; }
 };
@@ -172,6 +172,10 @@ class Logger final : public Component {
   /// Set the log level of the specified tag.
   void set_log_level(const char *tag, uint8_t log_level);
 #endif
+#ifdef USE_LOGGER_BOOT_LOG_PER_TAG_LEVELS
+  /// Set the boot log level of the specified tag.
+  void set_boot_log_level(const char *tag, uint8_t log_level);
+#endif
   uint8_t get_log_level() { return this->current_level_; }
 
   /// Re-emit messages captured during boot through the normal log
@@ -187,7 +191,9 @@ class Logger final : public Component {
   void dump_config() override;
 
   inline uint8_t level_for(const char *tag);
-
+#ifdef USE_LOGGER_BOOT_LOG_BUFFER
+  inline uint8_t boot_level_for(const char *tag);
+#endif
 #ifdef USE_LOG_LISTENERS
   /// Register a log callback to receive log messages
   void add_log_callback(void *instance, void (*fn)(void *, uint8_t, const char *, const char *, size_t)) {
@@ -298,7 +304,7 @@ class Logger final : public Component {
       this->format_log_to_buffer_with_terminator_(level, tag, line, format, args, buf, thread_name);
     }
 #ifdef USE_LOGGER_BOOT_LOG_BUFFER
-    this->boot_log_capture_(level, buf);
+    this->boot_log_capture_(level, tag, buf);
 #endif
     this->notify_listeners_(level, tag, buf);
     this->write_log_buffer_to_console_(buf);
@@ -313,7 +319,7 @@ class Logger final : public Component {
     buf.write_header(level, tag, line, thread_name);
     buf.write_body(text, text_length);
 #ifdef USE_LOGGER_BOOT_LOG_BUFFER
-    this->boot_log_capture_(level, buf);
+    this->boot_log_capture_(level, tag, buf);
 #endif
     this->notify_listeners_(level, tag, buf);
   }
@@ -325,7 +331,7 @@ class Logger final : public Component {
 
 #ifdef USE_LOGGER_BOOT_LOG_BUFFER
   /// Copy a formatted WARN/ERROR line (ANSI codes stripped) into the boot log buffer.
-  void boot_log_capture_(uint8_t level, const LogBuffer &buf);
+  void boot_log_capture_(uint8_t level, const char *tag, const LogBuffer &buf);
 #endif
 
   // Group 4-byte aligned members first
@@ -356,6 +362,9 @@ class Logger final : public Component {
 #endif
 
   // Large objects (internally aligned)
+#ifdef USE_LOGGER_BOOT_LOG_PER_TAG_LEVELS
+  std::map<const char *, uint8_t, CStrCompare> boot_log_levels_{};
+#endif
 #ifdef USE_LOGGER_RUNTIME_TAG_LEVELS
   std::map<const char *, uint8_t, CStrCompare> log_levels_{};
 #endif
